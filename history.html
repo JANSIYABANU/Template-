@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Assessment History — CareerWise AI{% endblock %}
+
+{% block head %}
+<style>
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .history-header h1 { font-size: 1.6rem; color: var(--white); }
+
+  .history-table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  thead th {
+    background: var(--navy3);
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    padding: 0.8rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+  tbody td {
+    padding: 0.8rem 1rem;
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .career-badge {
+    display: inline-block;
+    background: rgba(0,200,150,0.12);
+    border: 1px solid rgba(0,200,150,0.3);
+    color: var(--green);
+    border-radius: 6px;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .confidence-pill {
+    display: inline-block;
+    background: var(--navy3);
+    border-radius: 99px;
+    padding: 0.2rem 0.7rem;
+    font-size: 0.8rem;
+    color: var(--text);
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--muted);
+  }
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+  .empty-state h2 { color: var(--text); margin-bottom: 0.5rem; }
+  .empty-state p { margin-bottom: 1.5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-header">
+  <h1>📋 Assessment History</h1>
+  <a href="/assess" class="btn btn-primary">+ New Assessment</a>
+</div>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+{% if assessments %}
+<div class="card history-table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date</th>
+        <th>Student Name</th>
+        <th>Top Career</th>
+        <th>Confidence</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in assessments %}
+      <tr>
+        <td style="color:var(--muted);">{{ (pagination.page - 1) * pagination.per_page + loop.index }}</td>
+        <td style="color:var(--muted); white-space:nowrap;">{{ a.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+        <td style="font-weight:600; color:var(--white);">{{ a.student_name }}</td>
+        <td><span class="career-badge">{{ a.top_career }}</span></td>
+        <td><span class="confidence-pill">{{ a.confidence }}%</span></td>
+        <td>
+          <a href="/results/{{ a.id }}" class="btn btn-sm btn-outline">View Details</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+
+<!-- Pagination -->
+{% if pagination.pages > 1 %}
+<div style="display:flex; justify-content:center; align-items:center; gap:0.8rem; margin-top:1.2rem;">
+  {% if pagination.has_prev %}
+  <a href="?page={{ pagination.prev_num }}" class="btn btn-sm btn-outline">← Previous</a>
+  {% else %}
+  <span class="btn btn-sm btn-outline" style="opacity:0.4; cursor:default;">← Previous</span>
+  {% endif %}
+
+  <span style="color:var(--muted); font-size:0.85rem;">
+    Page {{ pagination.page }} of {{ pagination.pages }}
+    ({{ pagination.total }} total)
+  </span>
+
+  {% if pagination.has_next %}
+  <a href="?page={{ pagination.next_num }}" class="btn btn-sm btn-outline">Next →</a>
+  {% else %}
+  <span class="btn btn-sm btn-outline" style="opacity:0.4; cursor:default;">Next →</span>
+  {% endif %}
+</div>
+{% else %}
+<p style="color:var(--muted); font-size:0.8rem; margin-top:0.8rem; text-align:right;">
+  {{ pagination.total }} assessment{{ 's' if pagination.total != 1 else '' }} total
+</p>
+{% endif %}
+
+{% else %}
+<div class="card empty-state">
+  <div class="empty-icon">📭</div>
+  <h2>No assessments yet</h2>
+  <p>Complete your first career assessment to see results here.</p>
+  <a href="/assess" class="btn btn-primary">Start Assessment</a>
+</div>
+{% endif %}
+{% endblock %}

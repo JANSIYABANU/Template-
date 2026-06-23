@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}CareerWise AI{% endblock %}</title>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:   #0d1b2a;
+      --navy2:  #1b2d42;
+      --navy3:  #243447;
+      --green:  #00c896;
+      --green2: #00a87e;
+      --light:  #e8f4f0;
+      --text:   #cdd9e5;
+      --muted:  #8899aa;
+      --white:  #ffffff;
+      --red:    #e05252;
+      --card:   #162232;
+      --border: #2a3f55;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--navy);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: var(--green); text-decoration: none; }
+    a:hover { color: var(--green2); }
+
+    /* ── Navbar ───────────────────────────────────────────────────── */
+    .navbar {
+      background: var(--navy2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .navbar-brand {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: 0.5px;
+    }
+    .navbar-brand span { color: var(--white); }
+    .nav-links { display: flex; gap: 1.5rem; list-style: none; }
+    .nav-links a {
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 0.3rem 0;
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .nav-links a:hover,
+    .nav-links a.active { color: var(--green); border-bottom-color: var(--green); }
+
+    /* ── Main content ─────────────────────────────────────────────── */
+    main { flex: 1; padding: 2rem; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+    /* ── Cards ────────────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    /* ── Buttons ──────────────────────────────────────────────────── */
+    .btn {
+      display: inline-block;
+      padding: 0.65rem 1.5rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--green); color: var(--navy); }
+    .btn-primary:hover { background: var(--green2); color: var(--navy); }
+    .btn-outline {
+      background: transparent;
+      border: 2px solid var(--green);
+      color: var(--green);
+    }
+    .btn-outline:hover { background: var(--green); color: var(--navy); }
+    .btn-sm { padding: 0.4rem 1rem; font-size: 0.85rem; }
+
+    /* ── Alerts ───────────────────────────────────────────────────── */
+    .alert {
+      padding: 0.8rem 1.2rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    .alert-error { background: rgba(224,82,82,0.15); border: 1px solid var(--red); color: #f08080; }
+    .alert-success { background: rgba(0,200,150,0.12); border: 1px solid var(--green); color: var(--green); }
+
+    /* ── Footer ───────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 1.2rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── Floating Chat Widget ─────────────────────────────────────── */
+    #chat-fab {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--green);
+      color: var(--navy);
+      font-size: 1.5rem;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(0,200,150,0.4);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s;
+    }
+    #chat-fab:hover { transform: scale(1.1); }
+
+    #chat-window {
+      position: fixed;
+      bottom: 6rem;
+      right: 2rem;
+      width: 340px;
+      max-height: 480px;
+      background: var(--navy2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: none;
+      flex-direction: column;
+      z-index: 200;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+    #chat-window.open { display: flex; }
+
+    .chat-header {
+      background: var(--navy3);
+      padding: 0.8rem 1rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--green);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chat-header button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .chat-header button:hover { color: var(--white); }
+
+    #chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .chat-msg {
+      max-width: 85%;
+      padding: 0.5rem 0.8rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+    .chat-msg.user {
+      background: var(--green);
+      color: var(--navy);
+      align-self: flex-end;
+      border-bottom-right-radius: 2px;
+    }
+    .chat-msg.bot {
+      background: var(--navy3);
+      color: var(--text);
+      align-self: flex-start;
+      border-bottom-left-radius: 2px;
+    }
+
+    .chat-input-row {
+      display: flex;
+      padding: 0.6rem;
+      gap: 0.5rem;
+      border-top: 1px solid var(--border);
+    }
+    .chat-input-row input {
+      flex: 1;
+      background: var(--navy3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.8rem;
+      color: var(--white);
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .chat-input-row input:focus { border-color: var(--green); }
+    .chat-input-row button {
+      background: var(--green);
+      color: var(--navy);
+      border: none;
+      border-radius: 8px;
+      padding: 0.5rem 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .chat-input-row button:hover { background: var(--green2); }
+
+    /* ── Responsive ───────────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      main { padding: 1rem; }
+      .navbar { padding: 0 1rem; }
+      #chat-window { width: calc(100vw - 2rem); right: 1rem; }
+    }
+  </style>
+
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">Career<span>Wise</span> AI</div>
+    <ul class="nav-links">
+      <li><a href="/" {% if request.path == '/' %}class="active"{% endif %}>Home</a></li>
+      <li><a href="/assess" {% if request.path == '/assess' %}class="active"{% endif %}>Assessment</a></li>
+      <li><a href="/history" {% if request.path == '/history' %}class="active"{% endif %}>History</a></li>
+      <li><a href="/#chat" onclick="openChat()">Chat</a></li>
+    </ul>
+  </nav>
+
+  <!-- Main content -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    &copy; 2025 CareerWise AI &mdash; Powered by Machine Learning
+  </footer>
+
+  <!-- Floating Chat FAB -->
+  <button id="chat-fab" onclick="toggleChat()" title="Career Chat">💬</button>
+
+  <!-- Chat Window -->
+  <div id="chat-window">
+    <div class="chat-header">
+      <span>🎓 Career Advisor</span>
+      <button onclick="toggleChat()">✕</button>
+    </div>
+    <div id="chat-messages">
+      <div class="chat-msg bot">Hi! I'm your career advisor. Ask me anything about careers, skills, or education paths.</div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chat-input" placeholder="Ask about careers..." onkeydown="if(event.key==='Enter') sendChat()" />
+      <button onclick="sendChat()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    let chatHistory = [];
+    let chatOpen = false;
+
+    function toggleChat() {
+      chatOpen = !chatOpen;
+      const win = document.getElementById('chat-window');
+      if (chatOpen) { win.classList.add('open'); document.getElementById('chat-input').focus(); }
+      else { win.classList.remove('open'); }
+    }
+
+    function openChat() {
+      if (!chatOpen) toggleChat();
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('chat-input');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+
+      appendMsg(msg, 'user');
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg, conversation_history: chatHistory })
+        });
+        const data = await res.json();
+        if (data.reply) {
+          appendMsg(data.reply, 'bot');
+          chatHistory = data.conversation_history || chatHistory;
+        } else {
+          appendMsg(data.error || 'Something went wrong.', 'bot');
+        }
+      } catch (e) {
+        appendMsg('Connection error. Please try again.', 'bot');
+      }
+    }
+
+    function appendMsg(text, role) {
+      const box = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = 'chat-msg ' + role;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+  </script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+
+{% block title %}Career Assessment — CareerWise AI{% endblock %}
+
+{% block head %}
+<style>
+  .assess-container {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .assess-title {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .assess-title h1 { font-size: 1.8rem; color: var(--white); }
+  .assess-title p { color: var(--muted); margin-top: 0.4rem; }
+
+  /* Progress bar */
+  .progress-bar-wrap {
+    background: var(--navy3);
+    border-radius: 99px;
+    height: 6px;
+    margin-bottom: 2rem;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+  .step-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .step-labels span.active { color: var(--green); font-weight: 600; }
+
+  /* Form steps */
+  .form-step { display: none; }
+  .form-step.active { display: block; }
+
+  .form-group { margin-bottom: 1.4rem; }
+  .form-group label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+  }
+  .form-group input[type="text"],
+  .form-group textarea {
+    width: 100%;
+    background: var(--navy3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    color: var(--white);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus { border-color: var(--green); }
+
+  /* Range sliders */
+  .slider-group { margin-bottom: 1.4rem; }
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+  }
+  .slider-group label .score-val {
+    color: var(--green);
+    font-size: 1rem;
+    font-weight: 700;
+    min-width: 2.5rem;
+    text-align: right;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--green);
+    cursor: pointer;
+  }
+
+  /* Checkbox grids */
+  .checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 0.6rem;
+  }
+  .checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--navy3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    font-size: 0.85rem;
+    color: var(--text);
+    user-select: none;
+  }
+  .checkbox-item:hover { border-color: var(--green); }
+  .checkbox-item input[type="checkbox"] { accent-color: var(--green); }
+  .checkbox-item input:checked + span { color: var(--green); font-weight: 600; }
+  .checkbox-item:has(input:checked) {
+    border-color: var(--green);
+    background: rgba(0,200,150,0.08);
+  }
+
+  /* Step navigation */
+  .step-nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2rem;
+    gap: 1rem;
+  }
+  .step-nav .btn { min-width: 120px; }
+
+  .section-label {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 0.8rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="assess-container">
+  <div class="assess-title">
+    <h1>🎓 Career Assessment</h1>
+    <p>Complete all 3 steps to get your personalised career recommendation</p>
+  </div>
+
+  <!-- Error messages -->
+  {% if errors %}
+  <div class="alert alert-error">
+    <strong>Please fix the following:</strong>
+    <ul style="margin-top:0.4rem; padding-left:1.2rem;">
+      {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <!-- Progress -->
+  <div class="step-labels">
+    <span id="lbl-1" class="active">Step 1: Academic</span>
+    <span id="lbl-2">Step 2: Skills</span>
+    <span id="lbl-3">Step 3: Interests</span>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress-fill" style="width:33%"></div>
+  </div>
+
+  <form method="POST" action="/assess" id="assess-form">
+
+    <!-- ── Step 1: Personal + Academic ─────────────────────────── -->
+    <div class="form-step active card" id="step-1">
+      <div class="section-label">Personal Information</div>
+      <div class="form-group">
+        <label for="student_name">Full Name</label>
+        <input type="text" id="student_name" name="student_name"
+               placeholder="Enter your full name"
+               value="{{ request.form.get('student_name', '') }}" />
+      </div>
+
+      <div class="section-label" style="margin-top:1.5rem;">Academic Scores</div>
+
+      <div class="slider-group">
+        <label>Mathematics <span class="score-val" id="math-val">70</span></label>
+        <input type="range" name="math_score" id="math_score" min="0" max="100" value="70"
+               oninput="document.getElementById('math-val').textContent=this.value" />
+      </div>
+      <div class="slider-group">
+        <label>Science <span class="score-val" id="sci-val">70</span></label>
+        <input type="range" name="science_score" id="science_score" min="0" max="100" value="70"
+               oninput="document.getElementById('sci-val').textContent=this.value" />
+      </div>
+      <div class="slider-group">
+        <label>English <span class="score-val" id="eng-val">70</span></label>
+        <input type="range" name="english_score" id="english_score" min="0" max="100" value="70"
+               oninput="document.getElementById('eng-val').textContent=this.value" />
+      </div>
+      <div class="slider-group">
+        <label>Computer Science <span class="score-val" id="cs-val">70</span></label>
+        <input type="range" name="cs_score" id="cs_score" min="0" max="100" value="70"
+               oninput="document.getElementById('cs-val').textContent=this.value" />
+      </div>
+
+      <div class="step-nav">
+        <span></span>
+        <button type="button" class="btn btn-primary" onclick="goStep(2)">Next: Skills →</button>
+      </div>
+    </div>
+
+    <!-- ── Step 2: Skills ───────────────────────────────────────── -->
+    <div class="form-step card" id="step-2">
+      <div class="section-label">Your Skills</div>
+      <p style="color:var(--muted); font-size:0.85rem; margin-bottom:1rem;">
+        Select all skills that apply to you (choose at least 1)
+      </p>
+      <div class="checkbox-grid">
+        {% set skill_list = [
+          ('python','🐍 Python'), ('java','☕ Java'), ('communication','🗣 Communication'),
+          ('analysis','📊 Analysis'), ('design','🎨 Design'), ('writing','✍️ Writing'),
+          ('math','➕ Mathematics'), ('research','🔬 Research'), ('leadership','👑 Leadership'),
+          ('creativity','💡 Creativity'), ('problem_solving','🧩 Problem Solving'), ('teamwork','🤝 Teamwork')
+        ] %}
+        {% for val, label in skill_list %}
+        <label class="checkbox-item">
+          <input type="checkbox" name="skills" value="{{ val }}" />
+          <span>{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+
+      <div class="step-nav">
+        <button type="button" class="btn btn-outline" onclick="goStep(1)">← Back</button>
+        <button type="button" class="btn btn-primary" onclick="goStep(3)">Next: Interests →</button>
+      </div>
+    </div>
+
+    <!-- ── Step 3: Interests + Extracurricular ──────────────────── -->
+    <div class="form-step card" id="step-3">
+      <div class="section-label">Your Interests</div>
+      <p style="color:var(--muted); font-size:0.85rem; margin-bottom:1rem;">
+        Select areas you're genuinely interested in (choose at least 1)
+      </p>
+      <div class="checkbox-grid">
+        {% set interest_list = [
+          ('technology','💻 Technology'), ('healthcare','🏥 Healthcare'), ('business','💼 Business'),
+          ('law','⚖️ Law'), ('education','📚 Education'), ('arts','🎭 Arts'),
+          ('science','🔭 Science'), ('finance','💰 Finance'), ('engineering','⚙️ Engineering'),
+          ('social_work','🤲 Social Work')
+        ] %}
+        {% for val, label in interest_list %}
+        <label class="checkbox-item">
+          <input type="checkbox" name="interests" value="{{ val }}" />
+          <span>{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+
+      <div class="form-group" style="margin-top:1.5rem;">
+        <label for="extracurricular">Extracurricular Activities <span style="color:var(--muted); font-weight:400;">(optional)</span></label>
+        <textarea id="extracurricular" name="extracurricular" rows="3"
+                  placeholder="e.g. Robotics club, debate team, volunteering...">{{ request.form.get('extracurricular', '') }}</textarea>
+      </div>
+
+      <div class="step-nav">
+        <button type="button" class="btn btn-outline" onclick="goStep(2)">← Back</button>
+        <button type="submit" class="btn btn-primary">🚀 Get My Career Results</button>
+      </div>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let currentStep = 1;
+
+  function goStep(n) {
+    // Validate before advancing
+    if (n > currentStep) {
+      if (!validateStep(currentStep)) return;
+    }
+
+    document.getElementById('step-' + currentStep).classList.remove('active');
+    document.getElementById('step-' + n).classList.add('active');
+
+    // Update progress bar
+    const pct = Math.round((n / 3) * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+
+    // Update step labels
+    for (let i = 1; i <= 3; i++) {
+      const lbl = document.getElementById('lbl-' + i);
+      if (lbl) lbl.classList.toggle('active', i === n);
+    }
+
+    currentStep = n;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function validateStep(step) {
+    if (step === 1) {
+      const name = document.getElementById('student_name').value.trim();
+      if (!name) {
+        alert('Please enter your full name before continuing.');
+        document.getElementById('student_name').focus();
+        return false;
+      }
+    }
+    if (step === 2) {
+      const checked = document.querySelectorAll('input[name="skills"]:checked');
+      if (checked.length === 0) {
+        alert('Please select at least one skill before continuing.');
+        return false;
+      }
+    }
+    if (step === 3) {
+      const checked = document.querySelectorAll('input[name="interests"]:checked');
+      if (checked.length === 0) {
+        alert('Please select at least one interest before submitting.');
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // Final form validation
+  document.getElementById('assess-form').addEventListener('submit', function(e) {
+    if (!validateStep(3)) e.preventDefault();
+  });
+</script>
+{% endblock %}
